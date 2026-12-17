@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#142C50" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HANEUL" />
+  <meta
+    name="description"
+    content="HANEUL (하늘) – Ứng dụng học tiếng Hàn chuẩn mực theo ngữ cảnh thực tế, tối ưu cho iPhone PWA."
+  />
+
+  <title>HANEUL — Học tiếng Hàn mỗi ngày</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/haneul-mark.svg" />
+  <link rel="apple-touch-icon" href="./assets/icons/haneul-mark.svg" />
+
+  <!-- Typography: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Lucide Icons & Chart.js -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+
+  <!-- Design System & Layout Styles -->
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+
+  <!-- Core Modules -->
+  <script src="./js/storage.js" defer></script>
+  <script src="./js/navigation.js" defer></script>
+  <script src="./js/onboarding.js" defer></script>
+  <script src="./js/statistics.js" defer></script>
+  <script src="./js/dashboard.js" defer></script>
+  <script src="./js/app.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell" data-theme="light">
+    <!-- Top Header -->
+    <header id="top-header" class="top-header">
+      <div class="header-brand">
+        <img src="./assets/icons/haneul-mark.svg" alt="HANEUL Logo" class="brand-logo" />
+        <div class="brand-meta">
+          <span class="brand-name">HANEUL <span class="kr-accent">하늘</span></span>
+          <span id="header-level-badge" class="level-pill">LEVEL 0 · HANGUL</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="offline-indicator" class="offline-chip hidden" title="Đang dùng dữ liệu ngoại tuyến">
+          Offline
+        </span>
+        <button
+          id="btn-install-guide"
+          type="button"
+          class="icon-btn"
+          aria-label="Hướng dẫn cài đặt trên iPhone"
+          title="Cài đặt trên iPhone"
+        >
+          <i data-lucide="smartphone"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="main-content" class="main-content" role="main">
+      <!-- PHASE 2: HOME VIEW -->
+      <section id="view-home" class="view-section active" aria-label="Trang chủ"></section>
+
+      <!-- PHASE 3 PLACEHOLDER: LEARN VIEW -->
+      <section id="view-learn" class="view-section" aria-label="Lộ trình học">
+        <div class="phase-placeholder card">
+          <span class="badge badge-sage">Phase 3</span>
+          <h2>Lộ trình học (Learning Path)</h2>
+          <p class="text-secondary">
+            Khung chương trình Hangul, A1, A2, B1 và bài học chi tiết sẽ được kích hoạt ở Phase 3.
+          </p>
+        </div>
+      </section>
+
+      <!-- PHASE 4 PLACEHOLDER: VOCABULARY VIEW -->
+      <section id="view-vocabulary" class="view-section" aria-label="Từ vựng & Flashcard">
+        <div class="phase-placeholder card">
+          <span class="badge badge-coral">Phase 4</span>
+          <h2>Từ vựng & Flashcards (SRS)</h2>
+          <p class="text-secondary">
+            Hệ thống thẻ lật, lọc chủ đề và thuật toán lặp lại ngắt quãng sẽ được kích hoạt ở Phase 4.
+          </p>
+        </div>
+      </section>
+
+      <!-- PHASE 5 PLACEHOLDER: PRACTICE VIEW -->
+      <section id="view-practice" class="view-section" aria-label="Trung tâm luyện tập">
+        <div class="phase-placeholder card">
+          <span class="badge badge-navy">Phase 5</span>
+          <h2>Trung tâm luyện tập (Practice Center)</h2>
+          <p class="text-secondary">
+            4 kỹ năng Nghe – Nói – Đọc – Viết và bộ câu hỏi tương tác sẽ được kích hoạt ở Phase 5.
+          </p>
+        </div>
+      </section>
+
+      <!-- PHASE 2: PROFILE & ANALYTICS VIEW -->
+      <section id="view-profile" class="view-section" aria-label="Hồ sơ & Thống kê"></section>
+    </main>
+
+    <!-- PHASE 2: FIXED BOTTOM NAVIGATION -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Điều hướng chính">
+      <button type="button" class="nav-item active" data-target="view-home" aria-current="page">
+        <i data-lucide="home"></i>
+        <span>HOME</span>
+      </button>
+      <button type="button" class="nav-item" data-target="view-learn">
+        <i data-lucide="map"></i>
+        <span>LEARN</span>
+      </button>
+      <button type="button" class="nav-item" data-target="view-vocabulary">
+        <i data-lucide="layers"></i>
+        <span>VOCAB</span>
+      </button>
+      <button type="button" class="nav-item" data-target="view-practice">
+        <i data-lucide="headphones"></i>
+        <span>PRACTICE</span>
+      </button>
+      <button type="button" class="nav-item" data-target="view-profile">
+        <i data-lucide="user"></i>
+        <span>PROFILE</span>
+      </button>
+    </nav>
+
+    <!-- PHASE 2: ONBOARDING OVERLAY (5 STEPS) -->
+    <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+      <div class="modal-sheet onboarding-sheet">
+        <div class="onboarding-top">
+          <div id="ob-stepper" class="ob-stepper"></div>
+          <button id="ob-skip-btn" type="button" class="btn-ghost-sm">Bỏ qua</button>
+        </div>
+        <div id="ob-body" class="onboarding-body"></div>
+        <div class="onboarding-footer">
+          <button id="ob-back-btn" type="button" class="btn btn-secondary">Quay lại</button>
+          <button id="ob-next-btn" type="button" class="btn btn-primary">Tiếp tục</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- iOS INSTALL GUIDE MODAL -->
+    <div id="ios-guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ios-guide-title">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3 id="ios-guide-title">Cách cài đặt HANEUL trên iPhone</h3>
+          <button id="close-ios-guide" type="button" class="icon-btn" aria-label="Đóng hướng dẫn">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <p class="text-secondary mb-16">
+          Trải nghiệm HANEUL toàn màn hình như ứng dụng độc lập qua Safari:
+        </p>
+        <ol class="ios-steps-list">
+          <li><strong>Bước 1:</strong> Mở HANEUL bằng trình duyệt <strong>Safari</strong>.</li>
+          <li><strong>Bước 2:</strong> Chạm vào biểu tượng <strong>Chia sẻ (Share)</strong> ở thanh công cụ.</li>
+          <li><strong>Bước 3:</strong> Chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong>.</li>
+          <li><strong>Bước 4:</strong> Chạm <strong>Thêm (Add)</strong> ở góc trên bên phải.</li>
+          <li><strong>Bước 5:</strong> Mở biểu tượng <strong>HANEUL</strong> trực tiếp từ màn hình chính iPhone.</li>
+        </ol>
+        <div id="android-install-slot" class="mt-16"></div>
+        <button id="done-ios-guide" type="button" class="btn btn-primary btn-block mt-16">
+          Đã hiểu
+        </button>
+      </div>
+    </div>
+
+    <!-- CONFIRM RESET MODAL -->
+    <div id="reset-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-sheet">
+        <h3>Xác nhận đặt lại tiến độ</h3>
+        <p class="text-secondary mt-8">
+          Hành động này sẽ xóa toàn bộ lịch sử học, streak, phút học và từ vựng đã lưu trên trình duyệt này. Bạn có chắc chắn?
+        </p>
+        <div class="modal-actions mt-20">
+          <button id="cancel-reset-btn" type="button" class="btn btn-secondary">Hủy</button>
+          <button id="confirm-reset-btn" type="button" class="btn btn-danger">Xóa toàn bộ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  </div>
+</body>
+</html>
