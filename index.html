@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <!-- Cấu hình chuẩn Viewport cho iOS Safari, hỗ trợ tai thỏ / safe-area và hạn chế zoom ngoài ý muốn khi chạm nhanh -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  
+  <!-- Thẻ meta tối ưu hóa khi thêm Web App vào màn hình chính iPhone (Add to Home Screen) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="HangulGo" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#f8fafc" />
+
+  <!-- Apple Touch Icon tự tạo bằng SVG inline để khi ghim ra màn hình chính iPhone có icon sắc nét -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='90' y='112' text-anchor='middle' fill='white' font-size='76' font-weight='800' font-family='-apple-system, BlinkMacSystemFont, sans-serif'%3E%ED%95%9C%3C/text%3E%3C/svg%3E" />
+
+  <title>HangulGo iOS — Học tiếng Hàn</title>
+
+  <!-- Tải Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tải font Inter & Noto Sans KR để hiển thị chữ Hàn Hangul chuẩn xác, đẹp mắt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Cấu hình Tailwind mở rộng font chữ và màu sắc thương hiệu
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            kr: ['"Noto Sans KR"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+            },
+            accent: {
+              50: '#f0f9ff',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04)',
+            'card': '0 10px 25px -5px rgba(79, 70, 229, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Thiết lập nền tảng chuẩn iOS Mobile Web App */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Font chữ Hàn riêng biệt cho hiển thị rõ nét */
+    .font-hangul {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Vùng an toàn cho thanh điều hướng dưới cùng trên iPhone có Home Indicator */
+    .ios-bottom-bar {
+      padding-bottom: calc(0.5rem + var(--sab));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background-color: rgba(255, 255, 255, 0.88);
+    }
+
+    .ios-top-header {
+      padding-top: calc(0.75rem + var(--sat));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background-color: rgba(248, 250, 252, 0.86);
+    }
+
+    /* Hiệu ứng lật thẻ Flashcard 3D mượt mà trên iOS */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Ẩn thanh cuộn ngang cho dải pill chủ đề nhưng vẫn cuộn mượt bằng tay */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Hiệu ứng nhấn nút chạm */
+    .pressable:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 select-none sm:select-auto">
+
+  <!-- Thanh header cố định phía trên cùng có hỗ trợ safe-area -->
+  <header class="ios-top-header sticky top-0 z-30 border-b border-slate-200/80 px-4 pb-3 transition-all">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center text-white font-hangul font-extrabold text-xl shadow-sm">
+          한
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900">HangulGo</h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100">iOS Web</span>
+          </div>
+          <p class="text-xs text-slate-500 leading-tight">Học tiếng Hàn chuẩn Safari & Shortcut</p>
+        </div>
+      </div>
+
+      <!-- Nút mở nhanh hướng dẫn ghim iPhone & kiểm tra giọng nói -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          id="btnOpenGuideTop"
+          class="pressable inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition"
+          aria-label="Hướng dẫn ghim màn hình chính iPhone"
+        >
+          <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          <span>iOS Shortcut</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner thông báo trạng thái giọng đọc tiếng Hàn (ko-KR) hoặc thông báo tạm thời -->
+  <div id="statusBannerContainer" class="max-w-3xl w-full mx-auto px-4 pt-3 hidden">
+    <div id="statusBanner" class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-medium border">
+      <div class="flex items-center gap-2">
+        <span id="statusBannerIcon"></span>
+        <span id="statusBannerText"></span>
+      </div>
+      <button type="button" id="btnCloseBanner" class="p-1 rounded-lg opacity-70 hover:opacity-100" aria-label="Đóng thông báo">✕</button>
+    </div>
+  </div>
+
+  <!-- Khu vực nội dung chính thay đổi theo tab điều hướng -->
+  <main id="appMain" class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-28">
+    <!-- Nội dung từng tab sẽ được render động bởi JavaScript -->
+  </main>
+
+  <!-- Thanh điều hướng dưới cùng kiểu Native iOS Tab Bar -->
+  <nav class="ios-bottom-bar fixed bottom-0 inset-x-0 z-40 border-t border-slate-200/90 px-2 pt-1.5" aria-label="Điều hướng chính">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+      <button type="button" data-tab="hangul" class="nav-tab pressable flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-indigo-600 bg-indigo-50/80 transition">
+        <span class="font-hangul text-lg font-extrabold leading-none mb-1">가</span>
+        <span class="text-[11px] font-semibold">Hangul</span>
+      </button>
+
+      <button type="button" data-tab="vocab" class="nav-tab pressable flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 hover:text-slate-800 transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span class="text-[11px] font-semibold">Từ & Câu</span>
+      </button>
+
+      <button type="button" data-tab="practice" class="nav-tab pressable flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 hover:text-slate-800 transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Luyện tập</span>
+      </button>
+
+      <button type="button" data-tab="dashboard" class="nav-tab pressable flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 hover:text-slate-800 transition">
+        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Tiến độ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal chi tiết ký tự Hangul khi người dùng chạm vào một chữ cái -->
+  <div id="hangulModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div id="hangulModalCard" class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-100 transform transition-all">
+      <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="hmCategoryBadge" class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-600"></span>
+          <p id="hmName" class="text-sm text-slate-500 mt-1.5 font-medium"></p>
+        </div>
+        <button type="button" id="hmCloseBtn" class="pressable w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold hover:bg-slate-200" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="my-5 text-center bg-gradient-to-b from-indigo-50/70 to-white border border-indigo-100/80 rounded-3xl py-6 px-4">
+        <div id="hmChar" class="font-hangul text-7xl font-extrabold text-slate-900 leading-none"></div>
+        <div class="mt-3 flex items-center justify-center gap-2 flex-wrap">
+          <span id="hmRoman" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-sm font-bold"></span>
+          <span id="hmViHint" class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-sm font-semibold"></span>
+        </div>
+        <p id="hmTip" class="text-xs text-slate-600 mt-3 leading-relaxed"></p>
+
+        <button type="button" id="hmSpeakBtn" class="pressable mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-sm hover:bg-slate-800 transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          </svg>
+          <span>Nghe phát âm (ko-KR)</span>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/70">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Từ ví dụ</span>
+          <button type="button" id="hmExampleSpeakBtn" class="pressable inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+            <span>🔊 Nghe từ</span>
+          </button>
+        </div>
+        <div class="mt-2 flex items-baseline justify-between gap-3">
+          <div>
+            <p id="hmExampleKr" class="font-hangul text-2xl font-bold text-slate-900"></p>
+            <p id="hmExamplePron" class="text-xs text-slate-500 mt-0.5"></p>
+          </div>
+          <p id="hmExampleVi" class="text-sm font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-100"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal hướng dẫn ghim Web App lên màn hình chính iPhone (Add to Home Screen / Shortcut) -->
+  <div id="iosGuideModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div class="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-100 max-h-[88vh] overflow-y-auto">
+      <div class="w-10 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Hướng dẫn iPhone / iPad</span>
+          <h2 class="text-lg font-extrabold text-slate-900">Ghim Web App lên màn hình chính</h2>
+        </div>
+        <button type="button" id="iosGuideCloseBtn" class="pressable w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold hover:bg-slate-200" aria-label="Đóng hướng dẫn">✕</button>
+      </div>
+
+      <div class="mt-4 space-y-4 text-sm text-slate-700 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-100">
+          <p class="font-bold text-indigo-950 mb-1">1. Host file HTML lên web miễn phí</p>
+          <p class="text-xs text-indigo-900/85">Đặt tên file là <code class="px-1.5 py-0.5 rounded bg-white font-semibold">index.html</code> rồi đưa lên <strong>GitHub Pages</strong>, <strong>Vercel</strong> hoặc <strong>Netlify</strong>. Lưu ý nên mở bằng <strong>HTTPS</strong> để Safari hỗ trợ đầy đủ tính năng Web App.</p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex gap-3 items-start">
+            <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div>
+              <p class="font-bold text-slate-900">Mở link bằng trình duyệt Safari</p>
+              <p class="text-xs text-slate-600 mt-0.5">Trên iOS, tính năng thêm ứng dụng web ra màn hình chính hoạt động chuẩn nhất trên <strong>Safari</strong>.</p>
+            </div>
+          </div>
+
+          <div class="flex gap-3 items-start">
+            <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div>
+              <p class="font-bold text-slate-900">Chạm nút Chia sẻ (Share — biểu tượng mũi tên hướng lên)</p>
+              <p class="text-xs text-slate-600 mt-0.5">Ở thanh công cụ phía dưới màn hình Safari (hoặc góc trên trên iPad), nhấn biểu tượng <strong>Share</strong>.</p>
+            </div>
+          </div>
+
+          <div class="flex gap-3 items-start">
+            <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+            <div>
+              <p class="font-bold text-slate-900">Chọn "Add to Home Screen" (Thêm vào MH chính)</p>
+              <p class="text-xs text-slate-600 mt-0.5">Cuộn xuống danh sách hành động, chọn <strong>Add to Home Screen</strong>, đặt tên <strong>HangulGo</strong> rồi nhấn <strong>Add</strong>. Biểu tượng sẽ xuất hiện như một app độc lập.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 space-y-1.5">
+          <p class="font-bold text-amber-950 text-xs uppercase tracking-wide">Lưu ý quan trọng trên iOS</p>
+          <ul class="text-xs text-amber-900/90 list-disc pl-4 space-y-1">
+            <li><strong>Âm thanh Web Speech:</strong> iOS yêu cầu phát âm thanh sau một thao tác chạm của người dùng. Nếu chưa nghe giọng Hàn, hãy vào <em>Cài đặt iPhone → Trợ năng → Nội dung được đọc nói → Giọng nói → Tiếng Hàn</em> để tải voice chất lượng cao.</li>
+            <li><strong>Dữ liệu localStorage:</strong> Tiến độ học được lưu trong bộ nhớ trình duyệt trên thiết bị. Tránh xóa dữ liệu trang web của Safari nếu muốn giữ tiến độ, và có thể dùng nút <em>Sao lưu / Khôi phục JSON</em> trong tab Tiến độ.</li>
+            <li><strong>Mở bằng Phím tắt (Shortcuts):</strong> Bạn cũng có thể tạo Shortcut iOS mở URL web app này để chạy nhanh bằng Siri hoặc Action Button.</li>
+          </ul>
+        </div>
+      </div>
+
+      <button type="button" id="iosGuideDoneBtn" class="pressable mt-5 w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow-sm hover:bg-indigo-700 transition">
+        Đã hiểu, tiếp tục học
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal xác nhận đặt lại tiến độ (không dùng confirm() của trình duyệt) -->
+  <div id="resetConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-100">
+      <h3 class="text-base font-extrabold text-slate-900">Đặt lại toàn bộ tiến độ?</h3>
+      <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">Hành động này sẽ xóa danh sách Hangul đã xem, từ vựng đã thuộc và điểm Quiz/streak hiện tại trên thiết bị này.</p>
+      <div class="mt-5 grid grid-cols-2 gap-2.5">
+        <button type="button" id="btnCancelReset" class="pressable py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">Hủy</button>
+        <button type="button" id="btnConfirmReset" class="pressable py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">Xóa tiến độ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. DỮ LIỆU HỌC TIẾNG HÀN PHONG PHÚ & CHUẨN XÁC (HANGUL, TỪ VỰNG, MẪU CÂU)
+     * =========================================================================
+     */
+    const HANGUL_DATA = {
+      basicVowels: [
+        { id: 'v_a', char: 'ㅏ', name: '아 (a)', roman: 'a', viHint: 'như "a" mở miệng nhẹ', tip: 'Mở miệng tự nhiên, lưỡi thả lỏng ở vị trí thấp.', exampleKr: '아이', examplePron: 'a-i', exampleVi: 'em bé / trẻ em' },
+        { id: 'v_ya', char: 'ㅑ', name: '야 (ya)', roman: 'ya', viHint: 'như "ia" nối nhanh', tip: 'Bắt đầu bằng âm lướt /j/ rồi chuyển sang âm "a".', exampleKr: '야구', examplePron: 'ya-gu', exampleVi: 'bóng chày' },
+        { id: 'v_eo', char: 'ㅓ', name: '어 (eo)', roman: 'eo', viHint: 'giữa "ơ" và "o" mở', tip: 'Môi không tròn như "ô", hạ hàm nhẹ và phát âm "ơ" trầm.', exampleKr: '어머니', examplePron: 'eo-meo-ni', exampleVi: 'mẹ' },
+        { id: 'v_yeo', char: '여', name: '여 (yeo)', roman: 'yeo', viHint: 'như "iơ" lướt nhanh', tip: 'Bắt đầu với âm lướt nhẹ rồi mở ra âm "eo".', exampleKr: '여행', examplePron: 'yeo-haeng', exampleVi: 'du lịch' },
+        { id: 'v_o', char: '오', name: '오 (o)', roman: 'o', viHint: 'như "ô" tròn môi', tip: 'Tròn môi rõ ràng nhưng không đẩy môi nhô quá mạnh.', exampleKr: '오이', examplePron: 'o-i', exampleVi: 'dưa chuột' },
+        { id: 'v_yo', char: '요', name: '요 (yo)', roman: 'yo', viHint: 'như "iô" gọn miệng', tip: 'Tròn môi nhẹ giống "o" nhưng có âm lướt đầu.', exampleKr: '요리', examplePron: 'yo-ri', exampleVi: 'món ăn / nấu ăn' },
+        { id: 'v_u', char: '우', name: '우 (u)', roman: 'u', viHint: 'như "u" tròn môi', tip: 'Môi chu tròn đều, giữ hơi ổn định.', exampleKr: '우유', examplePron: 'u-yu', exampleVi: 'sữa' },
+        { id: 'v_yu', char: '유', name: '유 (yu)', roman: 'yu', viHint: 'như "iu" / "du" nhẹ', tip: 'Lướt âm đầu nhanh rồi tròn môi âm "u".', exampleKr: '유리', examplePron: 'yu-ri', exampleVi: 'thủy tinh / kính' },
+        { id: 'v_eu', char: '으', name: '으 (eu)', roman: 'eu', viHint: 'như "ư" khép môi nhẹ', tip: 'Kéo nhẹ khóe môi sang ngang, lưỡi dẹt, không tròn môi.', exampleKr: '으뜸', examplePron: 'eu-tteum', exampleVi: 'hạng nhất / tuyệt nhất' },
+        { id: 'v_i', char: '이', name: '이 (i)', roman: 'i', viHint: 'như "i" tiếng Việt', tip: 'Lưỡi nâng cao về phía trước, âm gọn và rõ.', exampleKr: '이름', examplePron: 'i-reum', exampleVi: 'tên' }
+      ],
+      basicConsonants: [
+        { id: 'c_g', char: 'ㄱ', name: '기역 (gi-yeok)', roman: 'g / k', viHint: 'gần "c / k" hoặc "g" nhẹ', tip: 'Đầu từ phát âm bật nhẹ giống "k/c"; giữa hai nguyên âm vang mềm gần "g".', exampleKr: '가방', examplePron: 'ga-bang', exampleVi: 'cặp sách / túi xách' },
+        { id: 'c_n', char: 'ㄴ', name: '니은 (ni-eun)', roman: 'n', viHint: 'như "n" tiếng Việt', tip: 'Đầu lưỡi chạm nhẹ nướu răng trên.', exampleKr: '나라', examplePron: 'na-ra', exampleVi: 'đất nước / quốc gia' },
+        { id: 'c_d', char: 'ㄷ', name: '디귿 (di-geut)', roman: 'd / t', viHint: 'gần "t" hoặc "đ" nhẹ', tip: 'Đầu từ âm nhẹ không bật hơi mạnh; đứng giữa nguyên âm nghe gần "đ".', exampleKr: '다리', examplePron: 'da-ri', exampleVi: 'cây cầu / chân' },
+        { id: 'c_r', char: 'ㄹ', name: '리을 (ri-eul)', roman: 'r / l', viHint: 'giữa "r" rung nhẹ và "l"', tip: 'Đầu từ chạm lưỡi nhẹ giống "r/l"; cuối âm tiết thường thành âm "l".', exampleKr: '라디오', examplePron: 'ra-di-o', exampleVi: 'radio / đài phát thanh' },
+        { id: 'c_m', char: 'ㅁ', name: '미음 (mi-eum)', roman: 'm', viHint: 'như "m" tiếng Việt', tip: 'Khép hai môi tự nhiên, phát âm rõ ràng.', exampleKr: '마음', examplePron: 'ma-eum', exampleVi: 'tấm lòng / trái tim' },
+        { id: 'c_b', char: 'ㅂ', name: '비읍 (bi-eup)', roman: 'b / p', viHint: 'gần "p" nhẹ hoặc "b"', tip: 'Đầu từ khép môi bật nhẹ gần "p"; giữa nguyên âm mềm hơn giống "b".', exampleKr: '바다', examplePron: 'ba-da', exampleVi: 'biển' },
+        { id: 'c_s', char: 'ㅅ', name: '시옷 (si-ot)', roman: 's / sh', viHint: 'như "x / s" nhẹ', tip: 'Trước nguyên âm "i/ya/yeo/yo/yu" có sắc thái hơi gió "sh" nhẹ.', exampleKr: '사과', examplePron: 'sa-gwa', exampleVi: 'quả táo / xin lỗi' },
+        { id: 'c_ng', char: 'ㅇ', name: '이응 (i-eung)', roman: 'câm / ng', viHint: 'câm ở đầu; "ng" ở cuối', tip: 'Đứng đầu âm tiết là phụ âm câm (chỉ để giữ chỗ cho nguyên âm); đứng cuối đọc "ng".', exampleKr: '강', examplePron: 'gang', exampleVi: 'dòng sông' },
+        { id: 'c_j', char: 'ㅈ', name: '지읒 (ji-eut)', roman: 'j / ch', viHint: 'gần "ch" nhẹ / "d" lướt', tip: 'Mặt lưỡi áp nhẹ vòm miệng rồi thả hơi gọn.', exampleKr: '지도', examplePron: 'ji-do', exampleVi: 'bản đồ' },
+        { id: 'c_ch', char: 'ㅊ', name: '치읓 (chi-eut)', roman: 'ch\'', viHint: 'như "ch" bật hơi mạnh', tip: 'Bật luồng hơi rõ hơn chữ ㅈ.', exampleKr: '차', examplePron: 'cha', exampleVi: 'trà / xe hơi' },
+        { id: 'c_k', char: 'ㅋ', name: '키읔 (ki-euk)', roman: 'k\'', viHint: 'như "kh / k" bật hơi', tip: 'Bật hơi mạnh từ cuống lưỡi.', exampleKr: '커피', examplePron: 'keo-pi', exampleVi: 'cà phê' },
+        { id: 'c_t', char: 'ㅌ', name: '티읕 (ti-eut)', roman: 't\'', viHint: 'như "th / t" bật hơi', tip: 'Đầu lưỡi chạm nướu và bật hơi rõ.', exampleKr: '타조', examplePron: 'ta-jo', exampleVi: 'đà điểu' },
+        { id: 'c_p', char: 'ㅍ', name: '피읖 (pi-eup)', roman: 'p\'', viHint: 'như "ph / p" bật hơi', tip: 'Mím môi rồi bật luồng hơi mạnh.', exampleKr: '포도', examplePron: 'po-do', exampleVi: 'quả nho' },
+        { id: 'c_h', char: 'ㅎ', name: '히읗 (hi-eut)', roman: 'h', viHint: 'như "h" tiếng Việt', tip: 'Thở hơi nhẹ qua cổ họng vào nguyên âm.', exampleKr: '하늘', examplePron: 'ha-neul', exampleVi: 'bầu trời' }
+      ],
+      doubleVowels: [
+        { id: 'dv_ae', char: 'ㅐ', name: '애 (ae)', roman: 'ae', viHint: 'gần "e" mở rộng miệng', tip: 'Trong tiếng Hàn hiện đại, ㅐ và ㅔ phát âm khá gần nhau, hơi mở miệng hơn.', exampleKr: '개', examplePron: 'gae', exampleVi: 'con chó' },
+        { id: 'dv_yae', char: 'ㅒ', name: '얘 (yae)', roman: 'yae', viHint: 'như "iẹ / ye" lướt', tip: 'Lướt nhanh từ âm đầu sang nguyên âm ㅐ.', exampleKr: '얘기', examplePron: 'yae-gi', exampleVi: 'câu chuyện (nói tắt của 이야기)' },
+        { id: 'dv_e', char: 'ㅔ', name: '에 (e)', roman: 'e', viHint: 'như "e" tiếng Việt', tip: 'Môi mở vừa phải, lưỡi ở vị trí giữa-trước.', exampleKr: '세계', examplePron: 'se-gye', exampleVi: 'thế giới' },
+        { id: 'dv_ye', char: 'ㅖ', name: '예 (ye)', roman: 'ye', viHint: 'như "iê / ye" lướt', tip: 'Bắt đầu lướt nhanh rồi phát âm "e".', exampleKr: '시계', examplePron: 'si-gye', exampleVi: 'đồng hồ' },
+        { id: 'dv_wa', char: 'ㅘ', name: '와 (wa)', roman: 'wa', viHint: 'như "oa" tiếng Việt', tip: 'Kết hợp giữa 오 (o) và 아 (a), đọc mượt thành một âm tiết.', exampleKr: '과일', examplePron: 'gwa-il', exampleVi: 'trái cây / hoa quả' },
+        { id: 'dv_wae', char: 'ㅙ', name: '왜 (wae)', roman: 'wae', viHint: 'như "oe / uê" ngắn', tip: 'Lướt nhanh từ tròn môi sang âm mở.', exampleKr: '왜', examplePron: 'wae', exampleVi: 'tại sao' },
+        { id: 'dv_oe', char: 'ㅚ', name: '외 (oe)', roman: 'oe / we', viHint: 'gần "uê / oe" gọn', tip: 'Tròn môi khởi đầu rồi chuyển nhanh sang âm trước.', exampleKr: '외국', examplePron: 'oe-guk', exampleVi: 'nước ngoài' },
+        { id: 'dv_wo', char: 'ㅝ', name: '워 (wo)', roman: 'wo', viHint: 'như "uơ / uô" ngắn', tip: 'Kết hợp 우 (u) + 어 (eo) đọc liền mạch.', exampleKr: '원하다', examplePron: 'won-ha-da', exampleVi: 'muốn / mong muốn' },
+        { id: 'dv_we', char: 'ㅞ', name: '웨 (we)', roman: 'we', viHint: 'như "uê" tiếng Việt', tip: 'Khởi đầu tròn môi như "u" rồi lướt sang "e".', exampleKr: '웨딩', examplePron: 'we-ding', exampleVi: 'đám cưới / wedding' },
+        { id: 'dv_wi', char: 'ㅟ', name: '위 (wi)', roman: 'wi', viHint: 'như "uy" tiếng Việt', tip: 'Tròn môi như "u" rồi chuyển nhanh sang "i".', exampleKr: '위', examplePron: 'wi', exampleVi: 'phía trên / dạ dày' },
+        { id: 'dv_ui', char: 'ㅢ', name: '의 (ui / eui)', roman: 'ui', viHint: 'như "ưi" (trợ từ đọc "ê")', tip: 'Lướt từ 으 (eu) sang 이 (i); khi làm trợ từ sở hữu thường đọc nhẹ là "ê".', exampleKr: '의사', examplePron: 'ui-sa', exampleVi: 'bác sĩ' }
+      ],
+      doubleConsonants: [
+        { id: 'dc_kk', char: 'ㄲ', name: '쌍기역 (ssang-gi-yeok)', roman: 'kk', viHint: 'như "c / k" căng, siết hơi', tip: 'Căng cơ cổ họng và lưỡi, phát âm dứt khoát, không bật hơi dài.', exampleKr: '꽃', examplePron: 'kkot', exampleVi: 'hoa' },
+        { id: 'dc_tt', char: 'ㄸ', name: '쌍디귿 (ssang-di-geut)', roman: 'tt', viHint: 'như "t / đ" căng, chắc gọn', tip: 'Áp lưỡi chặt hơn ㄷ, tạo độ nén âm rồi thả gọn.', exampleKr: '딸기', examplePron: 'ttal-gi', exampleVi: 'quả dâu tây' },
+        { id: 'dc_pp', char: 'ㅃ', name: '쌍비읍 (ssang-bi-eup)', roman: 'pp', viHint: 'như "p / b" mím chặt, căng', tip: 'Mím chặt môi tạo áp lực nhẹ, phát âm rõ và dứt khoát.', exampleKr: '빵', examplePron: 'ppang', exampleVi: 'bánh mì' },
+        { id: 'dc_ss', char: 'ㅆ', name: '쌍시옷 (ssang-si-ot)', roman: 'ss', viHint: 'như "x / s" sắc, căng', tip: 'Đẩy luồng gió mảnh, sắc và căng hơn chữ ㅅ.', exampleKr: '쌀', examplePron: 'ssal', exampleVi: 'gạo' },
+        { id: 'dc_jj', char: 'ㅉ', name: '쌍지읒 (ssang-ji-eut)', roman: 'jj', viHint: 'như "ch" căng, dứt khoát', tip: 'Nén âm chặt rồi bật gọn, không kéo dài hơi.', exampleKr: '짜장면', examplePron: 'jja-jang-myeon', exampleVi: 'mì tương đen' }
+      ]
+    };
+
+    const VOCAB_DATA = [
+      // Chủ đề 1: Chào hỏi & Giới thiệu
+      { id: 'v1', topic: 'greeting', type: 'Mẫu câu', kr: '안녕하세요', pron: 'an-nyeong-ha-se-yo', vi: 'Xin chào (lịch sự)', note: 'Dùng phổ biến cho hầu hết tình huống giao tiếp hằng ngày.' },
+      { id: 'v2', topic: 'greeting', type: 'Mẫu câu', kr: '감사합니다', pron: 'gam-sa-ham-ni-da', vi: 'Cảm ơn rất nhiều', note: 'Cách cảm ơn trang trọng, lịch sự.' },
+      { id: 'v3', topic: 'greeting', type: 'Mẫu câu', kr: '죄송합니다', pron: 'joe-song-ham-ni-da', vi: 'Xin lỗi (lịch sự)', note: 'Dùng khi làm phiền hoặc mắc lỗi.' },
+      { id: 'v4', topic: 'greeting', type: 'Mẫu câu', kr: '만나서 반갑습니다', pron: 'man-na-seo ban-gap-seum-ni-da', vi: 'Rất vui được gặp bạn', note: 'Thường dùng khi mới làm quen lần đầu.' },
+      { id: 'v5', topic: 'greeting', type: 'Từ vựng', kr: '이름', pron: 'i-reum', vi: 'Tên', note: '제 이름은 ...입니다 (Tên tôi là ...).' },
+      { id: 'v6', topic: 'greeting', type: 'Từ vựng', kr: '베트남 사람', pron: 'be-teu-nam sa-ram', vi: 'Người Việt Nam', note: '사람 (sa-ram) nghĩa là người.' },
+
+      // Chủ đề 2: Mua sắm & Ăn uống
+      { id: 'v7', topic: 'food_shopping', type: 'Mẫu câu', kr: '이거 얼마예요?', pron: 'i-geo eol-ma-ye-yo?', vi: 'Cái này bao nhiêu tiền?', note: 'Hỏi giá nhanh khi mua sắm hoặc gọi món.' },
+      { id: 'v8', topic: 'food_shopping', type: 'Mẫu câu', kr: '물 좀 주세요', pron: 'mul jom ju-se-yo', vi: 'Cho tôi xin chút nước', note: 'Cấu trúc [Danh từ] + 주세요 rất hữu ích khi gọi đồ.' },
+      { id: 'v9', topic: 'food_shopping', type: 'Mẫu câu', kr: '너무 맛있어요!', pron: 'neo-mu ma-si-sseo-yo!', vi: 'Ngon quá đi!', note: 'Dùng khen đồ ăn, thức uống.' },
+      { id: 'v10', topic: 'food_shopping', type: 'Từ vựng', kr: '커피', pron: 'keo-pi', vi: 'Cà phê', note: '아이스 아메리카노 (Americano đá).' },
+      { id: 'v11', topic: 'food_shopping', type: 'Từ vựng', kr: '계산서', pron: 'gye-san-seo', vi: 'Hóa đơn tính tiền', note: '계산해 주세요 (Làm ơn tính tiền giúp tôi).' },
+      { id: 'v12', topic: 'food_shopping', type: 'Từ vựng', kr: '비싸다', pron: 'bi-ssa-da', vi: 'Đắt / đắt đỏ', note: 'Trái nghĩa là 싸다 (ssa-da: rẻ).' },
+
+      // Chủ đề 3: Di chuyển & Đường phố
+      { id: 'v13', topic: 'transport', type: 'Mẫu câu', kr: '지하철역이 어디예요?', pron: 'ji-ha-cheol-yeo-gi eo-di-ye-yo?', vi: 'Ga tàu điện ngầm ở đâu?', note: '어디예요? dùng để hỏi vị trí địa điểm.' },
+      { id: 'v14', topic: 'transport', type: 'Mẫu câu', kr: '여기서 세워 주세요', pron: 'yeo-gi-seo se-wo ju-se-yo', vi: 'Làm ơn dừng xe ở đây ạ', note: 'Dùng khi đi taxi.' },
+      { id: 'v15', topic: 'transport', type: 'Từ vựng', kr: '왼쪽 / 오른쪽', pron: 'oen-jjok / o-reun-jjok', vi: 'Bên trái / Bên phải', note: 'Rất cần khi nghe chỉ đường.' },
+      { id: 'v16', topic: 'transport', type: 'Từ vựng', kr: '버스', pron: 'beo-seu', vi: 'Xe buýt', note: '버스 정류장 (trạm xe buýt).' },
+      { id: 'v17', topic: 'transport', type: 'Mẫu câu', kr: '가깝습니까? 멀습니까?', pron: 'ga-kkap-seum-ni-kka? meol-sseum-ni-kka?', vi: 'Có gần không? Có xa không?', note: 'Hỏi khoảng cách đến điểm đến.' },
+
+      // Chủ đề 4: Công việc & Hằng ngày
+      { id: 'v18', topic: 'work_daily', type: 'Mẫu câu', kr: '오늘 날씨가 좋아요', pron: 'o-neul nal-ssi-ga jo-a-yo', vi: 'Hôm nay thời tiết đẹp', note: 'Mẫu câu giao tiếp nhẹ nhàng đầu ngày.' },
+      { id: 'v19', topic: 'work_daily', type: 'Mẫu câu', kr: '잠시만 기다려 주세요', pron: 'jam-si-man gi-da-ryeo ju-se-yo', vi: 'Vui lòng đợi một lát', note: 'Dùng trong công việc hoặc khi đang xử lý việc.' },
+      { id: 'v20', topic: 'work_daily', type: 'Từ vựng', kr: '회사', pron: 'hoe-sa', vi: 'Công ty', note: '회사원 (nhân viên văn phòng).' },
+      { id: 'v21', topic: 'work_daily', type: 'Từ vựng', kr: '한국어 공부', pron: 'han-gu-geo gong-bu', vi: 'Học tiếng Hàn', note: '매일 조금씩 한국어 공부해요.' },
+      { id: 'v22', topic: 'work_daily', type: 'Mẫu câu', kr: '잘 자요', pron: 'jal ja-yo', vi: 'Chúc ngủ ngon (thân mật/nhẹ nhàng)', note: 'Dùng vào buổi tối trước khi đi ngủ.' }
+    ];
+
+    const TOPICS = [
+      { id: 'all', label: 'Tất cả' },
+      { id: 'greeting', label: 'Chào hỏi & Giới thiệu' },
+      { id: 'food_shopping', label: 'Mua sắm & Ăn uống' },
+      { id: 'transport', label: 'Di chuyển & Đường phố' },
+      { id: 'work_daily', label: 'Công việc & Hằng ngày' }
+    ];
+
+    const HANGUL_TABS = [
+      { id: 'basicVowels', label: 'Nguyên âm cơ bản', sub: '기본 모음', data: HANGUL_DATA.basicVowels },
+      { id: 'basicConsonants', label: 'Phụ âm cơ bản', sub: '기본 자음', data: HANGUL_DATA.basicConsonants },
+      { id: 'doubleVowels', label: 'Nguyên âm đôi', sub: '복합 모음', data: HANGUL_DATA.doubleVowels },
+      { id: 'doubleConsonants', label: 'Phụ âm đôi', sub: '쌍자음', data: HANGUL_DATA.doubleConsonants }
+    ];
+
+    // Trả về danh sách phẳng toàn bộ Hangul để dùng cho Quiz nhận diện
+    function getAllHangulList() {
+      return [
+        ...HANGUL_DATA.basicVowels.map(x => ({ ...x, groupLabel: 'Nguyên âm cơ bản' })),
+        ...HANGUL_DATA.basicConsonants.map(x => ({ ...x, groupLabel: 'Phụ âm cơ bản' })),
+        ...HANGUL_DATA.doubleVowels.map(x => ({ ...x, groupLabel: 'Nguyên âm đôi' })),
+        ...HANGUL_DATA.doubleConsonants.map(x => ({ ...x, groupLabel: 'Phụ âm đôi' }))
+      ];
+    }
+
+    /**
+     * =========================================================================
+     * 2. QUẢN LÝ TRẠNG THÁI & LƯU TRỮ LOCALSTORAGE AN TOÀN
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'hangulgo_ios_progress_v1';
+
+    const DEFAULT_STATE = {
+      activeTab: 'hangul',
+      hangulSubTab: 'basicVowels',
+      vocabTopic: 'all',
+      vocabSearch: '',
+      practiceMode: 'flashcard', // 'flashcard' | 'quiz'
+      flashcardIndex: 0,
+      flashcardFlipped: false,
+      quizQuestion: null,
+      quizAnswered: false,
+      quizSelectedId: null,
+      quizIsCorrect: false,
+      progress: {
+        viewedHangulIds: [],
+        masteredVocabIds: [],
+        quizScore: 0,
+        quizStreak: 0,
+        bestStreak: 0,
+        quizTotalAnswered: 0
+      }
+    };
+
+    let state = loadState();
+    let activeHangulModalItem = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          progress: {
+            ...structuredClone(DEFAULT_STATE.progress),
+            ...(parsed.progress || {})
+          }
+        };
+      } catch (err) {
+        console.warn('Không thể đọc localStorage, dùng trạng thái mặc định:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        const payload = {
+          activeTab: state.activeTab,
+          hangulSubTab: state.hangulSubTab,
+          vocabTopic: state.vocabTopic,
+          practiceMode: state.practiceMode,
+          progress: state.progress
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('Không thể lưu localStorage:', err);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 3. PHÁT ÂM TIẾNG HÀN QUA WEB SPEECH API (ko-KR) & THÔNG BÁO GIAO DIỆN
+     * =========================================================================
+     */
+    let cachedKoVoice = null;
+
+    function resolveKoreanVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+
+      // Ưu tiên giọng tiếng Hàn (ko-KR hoặc ko_KR hoặc bắt đầu bằng ko)
+      const exactKo = voices.find(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('ko'));
+      if (exactKo) return exactKo;
+
+      const byName = voices.find(v => /korean|한국어/i.test(v.name));
+      return byName || null;
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        cachedKoVoice = resolveKoreanVoice();
+      };
+    }
+
+    let bannerTimeout = null;
+    function showBanner(message, type = 'info', duration = 4200) {
+      const container = document.getElementById('statusBannerContainer');
+      const banner = document.getElementById('statusBanner');
+      const textEl = document.getElementById('statusBannerText');
+      const iconEl = document.getElementById('statusBannerIcon');
+      if (!container || !banner || !textEl || !iconEl) return;
+
+      banner.className = 'flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-medium border transition-all';
+      if (type === 'error') {
+        banner.classList.add('bg-amber-50', 'text-amber-900', 'border-amber-200');
+        iconEl.textContent = '⚠️';
+      } else if (type === 'success') {
+        banner.classList.add('bg-emerald-50', 'text-emerald-900', 'border-emerald-200');
+        iconEl.textContent = '✅';
+      } else {
+        banner.classList.add('bg-indigo-50', 'text-indigo-900', 'border-indigo-200');
+        iconEl.textContent = '🔊';
+      }
+
+      textEl.textContent = message;
+      container.classList.remove('hidden');
+
+      if (bannerTimeout) clearTimeout(bannerTimeout);
+      if (duration > 0) {
+        bannerTimeout = setTimeout(() => {
+          container.classList.add('hidden');
+        }, duration);
+      }
+    }
+
+    /**
+     * Đọc văn bản tiếng Hàn qua Web Speech API (ko-KR)
+     * @param {string} text - Chuỗi chữ Hàn cần đọc
+     * @param {string} [fallbackHint] - Phiên âm gợi ý nếu thiết bị không hỗ trợ/chưa có giọng đọc
+     */
+    function speakKorean(text, fallbackHint = '') {
+      if (!text) return;
+      try {
+        if (!('speechSynthesis' in window)) {
+          showBanner(`Trình duyệt không hỗ trợ Web Speech API. Đọc tham khảo: "${text}" (${fallbackHint})`, 'error');
+          return;
+        }
+
+        // Hủy lượt đọc đang dang dở để tránh kẹt hàng đợi trên iOS Safari
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ko-KR';
+        utterance.rate = 0.88; // Tốc độ chậm vừa phải giúp người mới học nghe rõ từng âm tiết
+        utterance.pitch = 1.0;
+
+        if (!cachedKoVoice) {
+          cachedKoVoice = resolveKoreanVoice();
+        }
+        if (cachedKoVoice) {
+          utterance.voice = cachedKoVoice;
+        }
+
+        utterance.onerror = (event) => {
+          const hintMsg = fallbackHint ? ` — Đọc gần đúng: ${fallbackHint}` : '';
+          showBanner(`Chưa phát được âm thanh ko-KR trên thiết bị này${hintMsg}. Kiểm tra cài đặt giọng nói tiếng Hàn trong iOS.`, 'error');
+        };
+
+        window.speechSynthesis.speak(utterance);
+
+        // Nếu không tìm thấy voice tiếng Hàn nào trong danh sách voices của thiết bị, báo gợi ý nhẹ nhàng
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (voices.length > 0 && !cachedKoVoice) {
+          const hintMsg = fallbackHint ? ` (${fallbackHint})` : '';
+          showBanner(`Thiết bị chưa cài giọng tiếng Hàn (ko-KR), đang thử đọc mặc định${hintMsg}.`, 'error', 3500);
+        }
+      } catch (err) {
+        const hintMsg = fallbackHint ? ` (${fallbackHint})` : '';
+        showBanner(`Không thể phát âm lúc này${hintMsg}.`, 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. CÁC HÀM RENDER GIAO DIỆN THEO TỪNG TAB
+     * =========================================================================
+     */
+    function renderApp() {
+      updateBottomNav();
+      const mainEl = document.getElementById('appMain');
+      if (!mainEl) return;
+
+      switch (state.activeTab) {
+        case 'hangul':
+          mainEl.innerHTML = renderHangulTab();
+          bindHangulEvents();
+          break;
+        case 'vocab':
+          mainEl.innerHTML = renderVocabTab();
+          bindVocabEvents();
+          break;
+        case 'practice':
+          if (!state.quizQuestion) {
+            state.quizQuestion = generateQuizQuestion();
+          }
+          mainEl.innerHTML = renderPracticeTab();
+          bindPracticeEvents();
+          break;
+        case 'dashboard':
+          mainEl.innerHTML = renderDashboardTab();
+          bindDashboardEvents();
+          break;
+        default:
+          state.activeTab = 'hangul';
+          mainEl.innerHTML = renderHangulTab();
+          bindHangulEvents();
+      }
+    }
+
+    function updateBottomNav() {
+      const buttons = document.querySelectorAll('.nav-tab');
+      buttons.forEach(btn => {
+        const tab = btn.getAttribute('data-tab');
+        if (tab === state.activeTab) {
+          btn.classList.remove('text-slate-500', 'hover:text-slate-800');
+          btn.classList.add('text-indigo-600', 'bg-indigo-50/90');
+        } else {
+          btn.classList.remove('text-indigo-600', 'bg-indigo-50/90');
+          btn.classList.add('text-slate-500', 'hover:text-slate-800');
+        }
+      });
+    }
+
+    /* --- TAB 1: BẢNG CHỮ CÁI HANGUL --- */
+    function renderHangulTab() {
+      const currentSub = HANGUL_TABS.find(t => t.id === state.hangulSubTab) || HANGUL_TABS[0];
+      const allHangul = getAllHangulList();
+      const viewedSet = new Set(state.progress.viewedHangulIds);
+      const viewedCount = viewedSet.size;
+      const totalCount = allHangul.length;
+      const pct = Math.round((viewedCount / totalCount) * 100);
+
+      const subTabsHtml = HANGUL_TABS.map(tab => {
+        const active = tab.id === currentSub.id;
+        return `
+          <button
+            type="button"
+            data-subtab="${tab.id}"
+            class="hangul-subtab pressable shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${
+              active
+                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            <span>${tab.label}</span>
+            <span class="font-hangul ml-1 opacity-80">${tab.sub}</span>
+          </button>
+        `;
+      }).join('');
+
+      const cardsHtml = currentSub.data.map(item => {
+        const isViewed = viewedSet.has(item.id);
+        return `
+          <div
+            data-hangul-id="${item.id}"
+            class="hangul-card pressable relative bg-white rounded-3xl p-4 border ${
+              isViewed ? 'border-emerald-200/90' : 'border-slate-200/80'
+            } shadow-soft flex flex-col justify-between cursor-pointer hover:border-indigo-300 transition"
+          >
+            ${
+              isViewed
+                ? '<span class="absolute top-3 right-3 w-2.5 h-2.5 rounded-full bg-emerald-500" title="Đã xem"></span>'
+                : ''
+            }
+            <div class="text-center pt-1">
+              <div class="font-hangul text-5xl font-extrabold text-slate-900 leading-tight">${item.char}</div>
+              <div class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">
+                <span>${item.roman}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5 line-clamp-2 min-h-[2rem]">${item.viHint}</p>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-1">
+              <span class="text-[11px] font-medium text-slate-400 truncate">${item.name.split(' ')[0]}</span>
+              <button
+                type="button"
+                data-speak-kr="${item.char}"
+                data-speak-hint="${item.roman} - ${item.viHint}"
+                class="btn-speak-hangul pressable w-8 h-8 rounded-xl bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 flex items-center justify-center shrink-0 transition"
+                aria-label="Phát âm ${item.char}"
+              >
+                🔊
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="space-y-4">
+          <!-- Thẻ tóm tắt tiến độ Hangul -->
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-soft flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 flex-1">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold text-slate-900">Bảng chữ cái Hangul (한글)</h2>
+                <span class="text-xs font-bold text-indigo-600">${viewedCount}/${totalCount} ký tự (${pct}%)</span>
+              </div>
+              <p class="text-xs text-slate-500">Chạm thẻ để xem chi tiết & từ ví dụ, hoặc nhấn loa để nghe phát âm <code class="font-semibold text-slate-700">ko-KR</code>.</p>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2">
+                <div class="h-full bg-gradient-to-r from-indigo-600 to-sky-500 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="btnJumpHangulQuiz"
+              class="pressable shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold border border-indigo-100 transition"
+            >
+              <span>⚡ Quiz nhận diện</span>
+            </button>
+          </div>
+
+          <!-- Dải tab phân loại nhóm Hangul -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${subTabsHtml}
+          </div>
+
+          <!-- Tiêu đề nhóm đang chọn -->
+          <div class="flex items-baseline justify-between px-1">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">${currentSub.label} <span class="font-hangul text-slate-500 font-normal">(${currentSub.sub})</span></h3>
+            </div>
+            <span class="text-xs text-slate-400">${currentSub.data.length} chữ</span>
+          </div>
+
+          <!-- Lưới chữ cái Hangul -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            ${cardsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function openHangulModal(item) {
+      if (!item) return;
+      activeHangulModalItem = item;
+
+      // Đánh dấu ký tự Hangul này đã xem
+      if (!state.progress.viewedHangulIds.includes(item.id)) {
+        state.progress.viewedHangulIds.push(item.id);
+        saveState();
+      }
+
+      const modal = document.getElementById('hangulModal');
+      document.getElementById('hmCategoryBadge').textContent = item.groupLabel || 'Hangul';
+      document.getElementById('hmName').textContent = `Tên chữ: ${item.name}`;
+      document.getElementById('hmChar').textContent = item.char;
+      document.getElementById('hmRoman').textContent = `Phiên âm: ${item.roman}`;
+      document.getElementById('hmViHint').textContent = item.viHint;
+      document.getElementById('hmTip').textContent = item.tip;
+      document.getElementById('hmExampleKr').textContent = item.exampleKr;
+      document.getElementById('hmExamplePron').textContent = `[${item.examplePron}]`;
+      document.getElementById('hmExampleVi').textContent = item.exampleVi;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHangulModal() {
+      const modal = document.getElementById('hangulModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeHangulModalItem = null;
+    }
+
+    function bindHangulEvents() {
+      document.querySelectorAll('.hangul-subtab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.hangulSubTab = btn.getAttribute('data-subtab');
+          saveState();
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('.btn-speak-hangul').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const kr = btn.getAttribute('data-speak-kr');
+          const hint = btn.getAttribute('data-speak-hint');
+          speakKorean(kr, hint);
+        });
+      });
+
+      const allHangul = getAllHangulList();
+      document.querySelectorAll('.hangul-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const id = card.getAttribute('data-hangul-id');
+          const found = allHangul.find(x => x.id === id);
+          if (found) {
+            openHangulModal(found);
+            // Cập nhật chấm xanh "Đã xem" trên lưới ngay lập tức
+            renderApp();
+          }
+        });
+      });
+
+      const jumpQuizBtn = document.getElementById('btnJumpHangulQuiz');
+      if (jumpQuizBtn) {
+        jumpQuizBtn.addEventListener('click', () => {
+          state.activeTab = 'practice';
+          state.practiceMode = 'quiz';
+          state.quizQuestion = generateQuizQuestion('hangul');
+          state.quizAnswered = false;
+          state.quizSelectedId = null;
+          saveState();
+          renderApp();
+        });
+      }
+    }
+
+    /* --- TAB 2: TỪ VỰNG & MẪU CÂU GIAO TIẾP --- */
+    function renderVocabTab() {
+      const searchLower = (state.vocabSearch || '').trim().toLowerCase();
+      const masteredSet = new Set(state.progress.masteredVocabIds);
+
+      const filtered = VOCAB_DATA.filter(item => {
+        const matchTopic = state.vocabTopic === 'all' || item.topic === state.vocabTopic;
+        if (!matchTopic) return false;
+        if (!searchLower) return true;
+        return (
+          item.kr.toLowerCase().includes(searchLower) ||
+          item.pron.toLowerCase().includes(searchLower) ||
+          item.vi.toLowerCase().includes(searchLower) ||
+          item.note.toLowerCase().includes(searchLower)
+        );
+      });
+
+      const topicPillsHtml = TOPICS.map(t => {
+        const active = t.id === state.vocabTopic;
+        return `
+          <button
+            type="button"
+            data-topic="${t.id}"
+            class="vocab-topic-btn pressable shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold border transition ${
+              active
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+            }"
+          >
+            ${t.label}
+          </button>
+        `;
+      }).join('');
+
+      const vocabCardsHtml = filtered.length
+        ? filtered.map(item => {
+            const isMastered = masteredSet.has(item.id);
+            const topicLabel = (TOPICS.find(t => t.id === item.topic) || {}).label || '';
+            return `
+              <article class="bg-white rounded-3xl p-4 sm:p-5 border ${
+                isMastered ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200/80'
+              } shadow-soft space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                      item.type === 'Mẫu câu'
+                        ? 'bg-indigo-50 text-indigo-700'
+                        : 'bg-sky-50 text-sky-700'
+                    }">${item.type}</span>
+                    <span class="text-[11px] font-medium text-slate-400">${topicLabel}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-master-id="${item.id}"
+                    class="btn-toggle-master pressable px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                      isMastered
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }"
+                  >
+                    ${isMastered ? '✓ Đã thuộc' : 'Đánh dấu thuộc'}
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <h3 class="font-hangul text-2xl font-extrabold text-slate-900 leading-snug break-words">${item.kr}</h3>
+                    <p class="text-xs font-semibold text-indigo-600 mt-0.5">[${item.pron}]</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-speak-kr="${item.kr}"
+                    data-speak-hint="${item.pron} - ${item.vi}"
+                    class="btn-speak-vocab pressable w-11 h-11 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg shrink-0 border border-indigo-100 transition"
+                    aria-label="Nghe phát âm ${item.kr}"
+                  >
+                    🔊
+                  </button>
+                </div>
+
+                <div class="pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                  <p class="text-sm font-bold text-slate-800">${item.vi}</p>
+                  <p class="text-xs text-slate-500">${item.note}</p>
+                </div>
+              </article>
+            `;
+          }).join('')
+        : `
+          <div class="bg-white rounded-3xl p-8 text-center border border-slate-200/80 shadow-soft">
+            <p class="text-2xl mb-2">🔍</p>
+            <p class="text-sm font-bold text-slate-800">Không tìm thấy từ hoặc mẫu câu phù hợp</p>
+            <p class="text-xs text-slate-500 mt-1">Thử đổi chủ đề hoặc xóa từ khóa tìm kiếm.</p>
+            <button type="button" id="btnClearVocabFilter" class="pressable mt-4 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Xem tất cả</button>
+          </div>
+        `;
+
+      return `
+        <section class="space-y-4">
+          <!-- Ô tìm kiếm nhanh -->
+          <div class="relative">
+            <input
+              type="search"
+              id="vocabSearchInput"
+              value="${escapeHtml(state.vocabSearch || '')}"
+              placeholder="Tìm chữ Hàn, phiên âm hoặc nghĩa tiếng Việt..."
+              class="w-full pl-10 pr-9 py-3 rounded-2xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15"
+            />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            ${
+              state.vocabSearch
+                ? '<button type="button" id="btnClearSearch" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold p-1">✕</button>'
+                : ''
+            }
+          </div>
+
+          <!-- Bộ lọc chủ đề -->
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${topicPillsHtml}
+          </div>
+
+          <div class="flex items-center justify-between px-1 text-xs text-slate-500">
+            <span>Hiển thị <strong class="text-slate-800">${filtered.length}</strong> mục</span>
+            <span>Đã thuộc: <strong class="text-emerald-600">${masteredSet.size}/${VOCAB_DATA.length}</strong></span>
+          </div>
+
+          <!-- Danh sách thẻ từ vựng & mẫu câu -->
+          <div class="space-y-3">
+            ${vocabCardsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function bindVocabEvents() {
+      const searchInput = document.getElementById('vocabSearchInput');
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          state.vocabSearch = e.target.value;
+          renderApp();
+          // Giữ focus và đặt con trỏ ở cuối chuỗi sau khi re-render
+          const nextInput = document.getElementById('vocabSearchInput');
+          if (nextInput) {
+            nextInput.focus();
+            const len = nextInput.value.length;
+            nextInput.setSelectionRange(len, len);
+          }
+        });
+      }
+
+      const clearSearchBtn = document.getElementById('btnClearSearch');
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', () => {
+          state.vocabSearch = '';
+          renderApp();
+        });
+      }
+
+      const clearFilterBtn = document.getElementById('btnClearVocabFilter');
+      if (clearFilterBtn) {
+        clearFilterBtn.addEventListener('click', () => {
+          state.vocabTopic = 'all';
+          state.vocabSearch = '';
+          saveState();
+          renderApp();
+        });
+      }
+
+      document.querySelectorAll('.vocab-topic-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.vocabTopic = btn.getAttribute('data-topic');
+          saveState();
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('.btn-speak-vocab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          speakKorean(btn.getAttribute('data-speak-kr'), btn.getAttribute('data-speak-hint'));
+        });
+      });
+
+      document.querySelectorAll('.btn-toggle-master').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-master-id');
+          const idx = state.progress.masteredVocabIds.indexOf(id);
+          if (idx >= 0) {
+            state.progress.masteredVocabIds.splice(idx, 1);
+            showBanner('Đã chuyển mục sang danh sách ôn tập lại.', 'info', 2200);
+          } else {
+            state.progress.masteredVocabIds.push(id);
+            showBanner('Đã đánh dấu "Đã thuộc"!', 'success', 2200);
+          }
+          saveState();
+          renderApp();
+        });
+      });
+    }
+
+    /* --- TAB 3: LUYỆN TẬP & MINI QUIZ (FLASHCARD + TRẮC NGHIỆM) --- */
+    function renderPracticeTab() {
+      const isFlash = state.practiceMode === 'flashcard';
+
+      return `
+        <section class="space-y-4">
+          <!-- Bộ chuyển đổi chế độ Flashcard / Quiz -->
+          <div class="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              data-pmode="flashcard"
+              class="pmode-btn pressable py-2.5 rounded-xl text-xs font-extrabold transition ${
+                isFlash ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+              }"
+            >
+              🃏 Flashcard Lật thẻ
+            </button>
+            <button
+              type="button"
+              data-pmode="quiz"
+              class="pmode-btn pressable py-2.5 rounded-xl text-xs font-extrabold transition ${
+                !isFlash ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+              }"
+            >
+              🎯 Quiz Trắc nghiệm
+            </button>
+          </div>
+
+          ${isFlash ? renderFlashcardView() : renderQuizView()}
+        </section>
+      `;
+    }
+
+    function renderFlashcardView() {
+      const total = VOCAB_DATA.length;
+      const idx = ((state.flashcardIndex % total) + total) % total;
+      const card = VOCAB_DATA[idx];
+      const isMastered = state.progress.masteredVocabIds.includes(card.id);
+      const topicLabel = (TOPICS.find(t => t.id === card.topic) || {}).label || '';
+
+      return `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between px-1 text-xs">
+            <span class="font-bold text-slate-500">Thẻ ${idx + 1} / ${total} • ${topicLabel}</span>
+            <span class="font-bold ${isMastered ? 'text-emerald-600' : 'text-slate-400'}">
+              ${isMastered ? '✓ Đã thuộc' : 'Chưa đánh dấu thuộc'}
+            </span>
+          </div>
+
+          <!-- Thẻ 3D có thể chạm để lật -->
+          <div id="flashcardBox" class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer">
+            <div class="flashcard-inner ${state.flashcardFlipped ? 'is-flipped' : ''}">
+              <!-- Mặt trước: chữ Hàn & nút nghe -->
+              <div class="flashcard-face bg-white rounded-3xl p-6 border border-slate-200/90 shadow-card flex flex-col items-center justify-between text-center">
+                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">${card.type}</span>
+
+                <div class="my-auto px-2">
+                  <div class="font-hangul text-4xl sm:text-5xl font-extrabold text-slate-900 leading-tight break-words">${card.kr}</div>
+                  <p class="text-sm font-semibold text-indigo-600 mt-2">[${card.pron}]</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <button
+                    type="button"
+                    id="btnFlashSpeak"
+                    data-speak-kr="${card.kr}"
+                    data-speak-hint="${card.pron} - ${card.vi}"
+                    class="pressable inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-slate-100 hover:bg-indigo-100 text-slate-800 text-xs font-bold transition"
+                  >
+                    <span>🔊 Nghe</span>
+                  </button>
+                  <span class="text-xs text-slate-400 font-medium">Chạm thẻ để lật nghĩa</span>
+                </div>
+              </div>
+
+              <!-- Mặt sau: nghĩa tiếng Việt & ghi chú -->
+              <div class="flashcard-back bg-gradient-to-br from-indigo-600 to-sky-600 text-white rounded-3xl p-6 shadow-card flex flex-col items-center justify-between text-center">
+                <span class="px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold">Nghĩa tiếng Việt</span>
+
+                <div class="my-auto px-2 space-y-2">
+                  <p class="text-2xl sm:text-3xl font-extrabold leading-snug">${card.vi}</p>
+                  <p class="font-hangul text-base text-white/90 font-semibold">${card.kr} (${card.pron})</p>
+                  <p class="text-xs text-white/85 max-w-md mx-auto leading-relaxed">${card.note}</p>
+                </div>
+
+                <span class="text-xs text-white/75 font-medium">Chạm lại để xem mặt chữ Hàn</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nút đánh giá Nhớ / Chưa nhớ & chuyển thẻ -->
+          <div class="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              id="btnFlashHard"
+              class="pressable py-3.5 px-4 rounded-2xl bg-white border border-amber-200 text-amber-800 font-bold text-xs sm:text-sm shadow-xs hover:bg-amber-50 transition"
+            >
+              🔄 Chưa nhớ (Ôn tiếp)
+            </button>
+            <button
+              type="button"
+              id="btnFlashEasy"
+              class="pressable py-3.5 px-4 rounded-2xl bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm hover:bg-emerald-700 transition"
+            >
+              ✓ Đã nhớ (Thẻ tiếp)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function generateQuizQuestion(preferredType = null) {
+      const allHangul = getAllHangulList();
+      const modeRoll = preferredType || (Math.random() < 0.45 ? 'hangul' : 'vocab');
+
+      if (modeRoll === 'hangul' && allHangul.length >= 4) {
+        const shuffled = [...allHangul].sort(() => Math.random() - 0.5);
+        const target = shuffled[0];
+        const options = shuffled.slice(0, 4).sort(() => Math.random() - 0.5);
+        const askForChar = Math.random() < 0.5;
+
+        return {
+          kind: 'hangul',
+          askForChar,
+          targetId: target.id,
+          krAudio: target.char,
+          promptTitle: askForChar
+            ? `Chọn chữ Hangul ứng với phiên âm "${target.roman}"`
+            : 'Chữ Hangul này phát âm / gợi ý như thế nào?',
+          promptMain: askForChar ? target.roman : target.char,
+          promptSub: askForChar ? target.viHint : `Nhóm: ${target.groupLabel}`,
+          options: options.map(opt => ({
+            id: opt.id,
+            label: askForChar ? opt.char : `${opt.roman} (${opt.viHint})`,
+            isHangul: askForChar
+          })),
+          explanation: `${target.char} (${target.name}) — Phiên âm: ${target.roman} (${target.viHint}). Ví dụ: ${target.exampleKr} = ${target.exampleVi}.`
+        };
+      }
+
+      const shuffledVocab = [...VOCAB_DATA].sort(() => Math.random() - 0.5);
+      const target = shuffledVocab[0];
+      const options = shuffledVocab.slice(0, 4).sort(() => Math.random() - 0.5);
+      const askMeaning = Math.random() < 0.6;
+
+      return {
+        kind: 'vocab',
+        askMeaning,
+        targetId: target.id,
+        krAudio: target.kr,
+        promptTitle: askMeaning ? 'Chọn nghĩa tiếng Việt đúng:' : 'Chọn chữ tiếng Hàn đúng cho nghĩa:',
+        promptMain: askMeaning ? target.kr : target.vi,
+        promptSub: askMeaning ? `[${target.pron}]` : target.type,
+        options: options.map(opt => ({
+          id: opt.id,
+          label: askMeaning ? opt.vi : `${opt.kr} (${opt.pron})`,
+          isHangul: !askMeaning
+        })),
+        explanation: `${target.kr} [${target.pron}] nghĩa là "${target.vi}".`
+      };
+    }
+
+    function renderQuizView() {
+      const q = state.quizQuestion || generateQuizQuestion();
+      const { quizScore, quizStreak, bestStreak } = state.progress;
+
+      const optionsHtml = q.options.map((opt, index) => {
+        const letter = ['A', 'B', 'C', 'D'][index] || '';
+        let styleClass = 'bg-white border-slate-200 text-slate-800 hover:border-indigo-300';
+
+        if (state.quizAnswered) {
+          if (opt.id === q.targetId) {
+            styleClass = 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20';
+          } else if (opt.id === state.quizSelectedId && !state.quizIsCorrect) {
+            styleClass = 'bg-rose-50 border-rose-400 text-rose-900';
+          } else {
+            styleClass = 'bg-slate-50 border-slate-200 text-slate-400 opacity-75';
+          }
+        }
+
+        return `
+          <button
+            type="button"
+            data-opt-id="${opt.id}"
+            ${state.quizAnswered ? 'disabled' : ''}
+            class="quiz-opt-btn pressable w-full text-left p-4 rounded-2xl border shadow-2xs flex items-center gap-3 transition ${styleClass}"
+          >
+            <span class="w-7 h-7 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">${letter}</span>
+            <span class="${opt.isHangul ? 'font-hangul text-xl font-bold' : 'text-sm font-bold'} flex-1">${escapeHtml(opt.label)}</span>
+            ${
+              state.quizAnswered && opt.id === q.targetId
+                ? '<span class="text-emerald-600 font-extrabold text-sm">✓</span>'
+                : state.quizAnswered && opt.id === state.quizSelectedId && !state.quizIsCorrect
+                ? '<span class="text-rose-600 font-extrabold text-sm">✕</span>'
+                : ''
+            }
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-4">
+          <!-- Thanh thống kê điểm & streak -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
+              <p class="text-[11px] font-semibold text-slate-400">Điểm</p>
+              <p class="text-lg font-extrabold text-indigo-600">${quizScore}</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
+              <p class="text-[11px] font-semibold text-slate-400">Chuỗi đúng</p>
+              <p class="text-lg font-extrabold text-amber-600">🔥 ${quizStreak}</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 text-center">
+              <p class="text-[11px] font-semibold text-slate-400">Kỷ lục</p>
+              <p class="text-lg font-extrabold text-emerald-600">${bestStreak}</p>
+            </div>
+          </div>
+
+          <!-- Thẻ câu hỏi -->
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-soft text-center">
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">${escapeHtml(q.promptTitle)}</p>
+            <div class="mt-3 ${q.kind === 'hangul' && !q.askForChar ? 'font-hangul text-6xl' : q.kind === 'vocab' && q.askMeaning ? 'font-hangul text-3xl sm:text-4xl' : 'text-2xl'} font-extrabold text-slate-900 leading-snug">
+              ${escapeHtml(q.promptMain)}
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">${escapeHtml(q.promptSub)}</p>
+
+            <button
+              type="button"
+              id="btnQuizSpeak"
+              data-speak-kr="${q.krAudio}"
+              class="pressable mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-slate-100 hover:bg-indigo-100 text-slate-700 text-xs font-bold transition"
+            >
+              <span>🔊 Nghe gợi ý phát âm</span>
+            </button>
+          </div>
+
+          <!-- 4 Đáp án -->
+          <div class="space-y-2.5">
+            ${optionsHtml}
+          </div>
+
+          ${
+            state.quizAnswered
+              ? `
+                <div class="p-4 rounded-2xl ${
+                  state.quizIsCorrect
+                    ? 'bg-emerald-50 border border-emerald-200 text-emerald-950'
+                    : 'bg-rose-50 border border-rose-200 text-rose-950'
+                } space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm font-extrabold">${
+                      state.quizIsCorrect ? '🎉 Chính xác! +10 điểm' : 'Chưa đúng rồi!'
+                    }</span>
+                  </div>
+                  <p class="text-xs leading-relaxed opacity-90">${escapeHtml(q.explanation)}</p>
+                  <button
+                    type="button"
+                    id="btnNextQuiz"
+                    class="pressable w-full py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xs hover:bg-slate-800 transition"
+                  >
+                    Câu hỏi tiếp theo →
+                  </button>
+                </div>
+              `
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    function bindPracticeEvents() {
+      document.querySelectorAll('.pmode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.practiceMode = btn.getAttribute('data-pmode');
+          state.flashcardFlipped = false;
+          if (state.practiceMode === 'quiz') {
+            state.quizQuestion = generateQuizQuestion();
+            state.quizAnswered = false;
+            state.quizSelectedId = null;
+          }
+          saveState();
+          renderApp();
+        });
+      });
+
+      const flashBox = document.getElementById('flashcardBox');
+      if (flashBox) {
+        flashBox.addEventListener('click', () => {
+          state.flashcardFlipped = !state.flashcardFlipped;
+          renderApp();
+        });
+      }
+
+      const flashSpeak = document.getElementById('btnFlashSpeak');
+      if (flashSpeak) {
+        flashSpeak.addEventListener('click', (e) => {
+          e.stopPropagation();
+          speakKorean(flashSpeak.getAttribute('data-speak-kr'), flashSpeak.getAttribute('data-speak-hint'));
+        });
+      }
+
+      const btnHard = document.getElementById('btnFlashHard');
+      if (btnHard) {
+        btnHard.addEventListener('click', () => {
+          const total = VOCAB_DATA.length;
+          const idx = ((state.flashcardIndex % total) + total) % total;
+          const currentCard = VOCAB_DATA[idx];
+          // Nếu đang nằm trong danh sách đã thuộc thì đưa về ôn tập lại
+          const mIdx = state.progress.masteredVocabIds.indexOf(currentCard.id);
+          if (mIdx >= 0) {
+            state.progress.masteredVocabIds.splice(mIdx, 1);
+          }
+          state.flashcardIndex = (idx + 1) % total;
+          state.flashcardFlipped = false;
+          saveState();
+          renderApp();
+        });
+      }
+
+      const btnEasy = document.getElementById('btnFlashEasy');
+      if (btnEasy) {
+        btnEasy.addEventListener('click', () => {
+          const total = VOCAB_DATA.length;
+          const idx = ((state.flashcardIndex % total) + total) % total;
+          const currentCard = VOCAB_DATA[idx];
+          if (!state.progress.masteredVocabIds.includes(currentCard.id)) {
+            state.progress.masteredVocabIds.push(currentCard.id);
+          }
+          state.flashcardIndex = (idx + 1) % total;
+          state.flashcardFlipped = false;
+          saveState();
+          renderApp();
+        });
+      }
+
+      const quizSpeak = document.getElementById('btnQuizSpeak');
+      if (quizSpeak) {
+        quizSpeak.addEventListener('click', () => {
+          speakKorean(quizSpeak.getAttribute('data-speak-kr'));
+        });
+      }
+
+      document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.quizAnswered || !state.quizQuestion) return;
+          const chosenId = btn.getAttribute('data-opt-id');
+          const isCorrect = chosenId === state.quizQuestion.targetId;
+
+          state.quizAnswered = true;
+          state.quizSelectedId = chosenId;
+          state.quizIsCorrect = isCorrect;
+          state.progress.quizTotalAnswered += 1;
+
+          if (isCorrect) {
+            state.progress.quizScore += 10;
+            state.progress.quizStreak += 1;
+            if (state.progress.quizStreak > state.progress.bestStreak) {
+              state.progress.bestStreak = state.progress.quizStreak;
+            }
+          } else {
+            state.progress.quizStreak = 0;
+          }
+
+          saveState();
+          renderApp();
+        });
+      });
+
+      const nextQuizBtn = document.getElementById('btnNextQuiz');
+      if (nextQuizBtn) {
+        nextQuizBtn.addEventListener('click', () => {
+          state.quizQuestion = generateQuizQuestion();
+          state.quizAnswered = false;
+          state.quizSelectedId = null;
+          state.quizIsCorrect = false;
+          renderApp();
+        });
+      }
+    }
+
+    /* --- TAB 4: DASHBOARD TIẾN ĐỘ & HƯỚNG DẪN GHIM IOS SHORTCUT --- */
+    function renderDashboardTab() {
+      const totalHangul = getAllHangulList().length;
+      const viewedHangul = state.progress.viewedHangulIds.length;
+      const hangulPct = Math.round((viewedHangul / totalHangul) * 100);
+
+      const totalVocab = VOCAB_DATA.length;
+      const masteredVocab = state.progress.masteredVocabIds.length;
+      const vocabPct = Math.round((masteredVocab / totalVocab) * 100);
+
+      const { quizScore, quizStreak, bestStreak, quizTotalAnswered } = state.progress;
+
+      return `
+        <section class="space-y-4">
+          <!-- Thẻ chào mừng & tổng quan -->
+          <div class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-sky-600 text-white rounded-3xl p-5 shadow-card">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-semibold text-indigo-100">Hồ sơ học tập cá nhân</p>
+                <h2 class="text-xl font-extrabold mt-0.5">Tiến độ tiếng Hàn của bạn</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-white/15 text-xs font-bold">localStorage</span>
+            </div>
+            <p class="text-xs text-white/85 mt-2 leading-relaxed">
+              Dữ liệu tự động lưu trực tiếp trên trình duyệt iPhone/máy tính của bạn. Đừng quên ghim ứng dụng ra màn hình chính để học nhanh mỗi ngày!
+            </p>
+          </div>
+
+          <!-- Grid chỉ số tiến độ -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500">Hangul đã xem</span>
+                <span class="text-xs font-extrabold text-indigo-600">${hangulPct}%</span>
+              </div>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1.5">${viewedHangul} <span class="text-sm font-semibold text-slate-400">/ ${totalHangul}</span></p>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2.5">
+                <div class="h-full bg-indigo-600 rounded-full" style="width: ${hangulPct}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-soft">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500">Từ & Câu đã thuộc</span>
+                <span class="text-xs font-extrabold text-emerald-600">${vocabPct}%</span>
+              </div>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1.5">${masteredVocab} <span class="text-sm font-semibold text-slate-400">/ ${totalVocab}</span></p>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2.5">
+                <div class="h-full bg-emerald-500 rounded-full" style="width: ${vocabPct}%"></div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-soft">
+              <span class="text-xs font-bold text-slate-500">Tổng điểm Quiz</span>
+              <p class="text-2xl font-extrabold text-sky-600 mt-1.5">${quizScore} <span class="text-xs font-semibold text-slate-400">điểm</span></p>
+              <p class="text-[11px] text-slate-400 mt-1">Đã trả lời: ${quizTotalAnswered} câu</p>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-soft">
+              <span class="text-xs font-bold text-slate-500">Chuỗi đúng (Streak)</span>
+              <p class="text-2xl font-extrabold text-amber-600 mt-1.5">🔥 ${quizStreak}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Kỷ lục cao nhất: ${bestStreak}</p>
+            </div>
+          </div>
+
+          <!-- Khối hướng dẫn ghim iOS Home Screen & Shortcut -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-bold">iPhone / Safari</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Cách đưa file HTML lên web & tạo Shortcut</h3>
+              </div>
+              <span class="text-2xl">📲</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Sau khi tải file <code class="px-1.5 py-0.5 rounded bg-slate-100 font-semibold">index.html</code> lên GitHub Pages / Vercel / Netlify, mở bằng Safari trên iPhone rồi chọn <strong>Share → Add to Home Screen</strong> để dùng như ứng dụng độc lập.
+            </p>
+            <button
+              type="button"
+              id="btnOpenGuideDashboard"
+              class="pressable w-full py-3 rounded-2xl bg-indigo-600 text-white text-xs sm:text-sm font-bold shadow-xs hover:bg-indigo-700 transition"
+            >
+              Xem hướng dẫn chi tiết cho iOS
+            </button>
+          </div>
+
+          <!-- Tiện ích sao lưu & đặt lại tiến độ -->
+          <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-soft space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Quản lý dữ liệu tiến độ</h3>
+            <p class="text-xs text-slate-500">Sao chép chuỗi JSON tiến độ để lưu trữ hoặc đặt lại nếu muốn học lại từ đầu.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                id="btnCopyProgressJson"
+                class="pressable py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+              >
+                📋 Sao chép JSON tiến độ
+              </button>
+              <button
+                type="button"
+                id="btnOpenResetModal"
+                class="pressable py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 text-xs font-bold transition"
+              >
+                🗑️ Đặt lại tiến độ
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function bindDashboardEvents() {
+      const guideBtn = document.getElementById('btnOpenGuideDashboard');
+      if (guideBtn) {
+        guideBtn.addEventListener('click', openIosGuideModal);
+      }
+
+      const copyBtn = document.getElementById('btnCopyProgressJson');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+          const jsonStr = JSON.stringify(state.progress, null, 2);
+          copyTextFallback(jsonStr);
+          showBanner('Đã sao chép dữ liệu tiến độ JSON!', 'success');
+        });
+      }
+
+      const resetBtn = document.getElementById('btnOpenResetModal');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          const m = document.getElementById('resetConfirmModal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. CÁC TIỆN ÍCH CHUNG, MODAL & KHỞI TẠO ỨNG DỤNG
+     * =========================================================================
+     */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyTextFallback(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (err) {
+        console.warn('Copy thất bại:', err);
+      }
+    }
+
+    function openIosGuideModal() {
+      const modal = document.getElementById('iosGuideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeIosGuideModal() {
+      const modal = document.getElementById('iosGuideModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function initGlobalListeners() {
+      // Điều hướng tab dưới cùng
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetTab = btn.getAttribute('data-tab');
+          if (targetTab && targetTab !== state.activeTab) {
+            state.activeTab = targetTab;
+            saveState();
+            renderApp();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      });
+
+      // Đóng banner thông báo
+      document.getElementById('btnCloseBanner').addEventListener('click', () => {
+        document.getElementById('statusBannerContainer').classList.add('hidden');
+      });
+
+      // Sự kiện modal Hangul
+      document.getElementById('hmCloseBtn').addEventListener('click', closeHangulModal);
+      document.getElementById('hangulModal').addEventListener('click', (e) => {
+        if (e.target.id === 'hangulModal') closeHangulModal();
+      });
+      document.getElementById('hmSpeakBtn').addEventListener('click', () => {
+        if (activeHangulModalItem) {
+          speakKorean(activeHangulModalItem.char, `${activeHangulModalItem.roman} - ${activeHangulModalItem.viHint}`);
+        }
+      });
+      document.getElementById('hmExampleSpeakBtn').addEventListener('click', () => {
+        if (activeHangulModalItem) {
+          speakKorean(activeHangulModalItem.exampleKr, `${activeHangulModalItem.examplePron} - ${activeHangulModalItem.exampleVi}`);
+        }
+      });
+
+      // Sự kiện modal hướng dẫn iOS Shortcut
+      document.getElementById('btnOpenGuideTop').addEventListener('click', openIosGuideModal);
+      document.getElementById('iosGuideCloseBtn').addEventListener('click', closeIosGuideModal);
+      document.getElementById('iosGuideDoneBtn').addEventListener('click', closeIosGuideModal);
+      document.getElementById('iosGuideModal').addEventListener('click', (e) => {
+        if (e.target.id === 'iosGuideModal') closeIosGuideModal();
+      });
+
+      // Sự kiện modal xác nhận xóa tiến độ
+      document.getElementById('btnCancelReset').addEventListener('click', () => {
+        const m = document.getElementById('resetConfirmModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('btnConfirmReset').addEventListener('click', () => {
+        state.progress = structuredClone(DEFAULT_STATE.progress);
+        state.flashcardIndex = 0;
+        state.flashcardFlipped = false;
+        state.quizQuestion = generateQuizQuestion();
+        state.quizAnswered = false;
+        state.quizSelectedId = null;
+        state.quizIsCorrect = false;
+        saveState();
+        const m = document.getElementById('resetConfirmModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        showBanner('Đã đặt lại toàn bộ tiến độ về 0.', 'info');
+        renderApp();
+      });
+    }
+
+    // Khởi chạy ứng dụng khi DOM sẵn sàng
+    document.addEventListener('DOMContentLoaded', () => {
+      initGlobalListeners();
+      cachedKoVoice = resolveKoreanVoice();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
